@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What is? — collaborative lists</title>
+<meta name="description" content="A participatory encyclopedia made of lists.">
+<style>
+:root{
+  --bg:#f7f5ef;--paper:#fffefa;--ink:#171612;--muted:#77736a;--line:#d9d4c8;
+  --accent:#ff6242;--green:#caff63;--shadow:0 18px 50px rgba(20,18,12,.08);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif
+}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}
+button,input,textarea{font:inherit}button{cursor:pointer}
+.top{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid var(--line);background:rgba(247,245,239,.92);backdrop-filter:blur(14px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:950;letter-spacing:-.04em}.mark{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg)}
+.actions{display:flex;gap:8px}.btn{border:1px solid var(--ink);background:var(--ink);color:var(--bg);padding:11px 14px;border-radius:12px;font-weight:800}.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}.btn.accent{background:var(--accent);border-color:var(--accent);color:#fff}
+.shell{max-width:1280px;margin:auto;padding:0 24px 90px}.hero{padding:72px 0 36px;display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:end}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.13em;color:var(--muted);font-weight:850}.hero h1{font-size:clamp(56px,9vw,112px);line-height:.84;letter-spacing:-.075em;margin:8px 0 20px}.hero h1 em{font-style:normal;color:var(--accent)}.lead{font-size:22px;line-height:1.4;color:var(--muted);max-width:720px}.hero-note{background:var(--green);padding:24px;border-radius:24px;transform:rotate(1deg)}.hero-note strong{font-size:34px;letter-spacing:-.05em}.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:24px}.main{min-width:0}.search{display:flex;gap:8px;padding:8px;border:1px solid var(--line);background:var(--paper);border-radius:16px}.search input{flex:1;border:0;background:transparent;padding:11px;outline:none;color:var(--ink)}.empty{margin-top:20px;border:1px dashed var(--line);border-radius:24px;background:var(--paper);padding:54px 28px;text-align:center}.empty h2{font-size:42px;letter-spacing:-.05em;margin:0 0 8px}.empty p{color:var(--muted);max-width:540px;margin:0 auto 20px;line-height:1.5}.list-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}.card{border:1px solid var(--line);background:var(--paper);padding:18px;border-radius:20px;cursor:pointer}.card h3{font-size:24px;letter-spacing:-.03em;margin:20px 0 6px}.card p{color:var(--muted);line-height:1.45}.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:18px}
+.live{position:sticky;top:82px;align-self:start}.panel{border:1px solid var(--line);background:var(--paper);border-radius:20px;padding:18px;box-shadow:var(--shadow)}.live-head{display:flex;justify-content:space-between;align-items:center}.dot{width:8px;height:8px;background:#25b45b;border-radius:50%;box-shadow:0 0 0 6px rgba(37,180,91,.1)}.activity{padding:14px 0;border-top:1px solid var(--line)}.activity:first-of-type{border-top:0}.activity time{font-size:11px;color:var(--muted)}.activity p{margin:4px 0 0;line-height:1.35}.quiet{color:var(--muted);font-size:13px;line-height:1.5}
+.page-head{padding:52px 0 24px;border-bottom:1px solid var(--line)}.page-head h1{font-size:64px;letter-spacing:-.06em;margin:5px 0 12px}.page-head p{color:var(--muted);font-size:19px}.items{display:flex;flex-direction:column;gap:12px;padding-top:18px}.item{display:grid;grid-template-columns:1fr auto;gap:14px;border:1px solid var(--line);background:var(--paper);border-radius:18px;padding:16px}.item h3{margin:0 0 5px}.item p{margin:0 0 10px;color:var(--muted)}.item a{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:6px 9px;text-decoration:none;color:inherit}.vote{border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 10px;height:max-content}
+dialog{border:0;background:transparent;width:min(620px,calc(100vw - 24px))}dialog::backdrop{background:rgba(0,0,0,.5);backdrop-filter:blur(3px)}.modal{position:relative;background:var(--paper);border-radius:24px;padding:24px;border:1px solid var(--line)}.close{position:absolute;right:14px;top:10px;border:0;background:transparent;font-size:28px}.field{display:flex;flex-direction:column;gap:6px;margin:14px 0}.field label{font-size:12px;font-weight:800}.field input,.field textarea{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px}.field textarea{min-height:90px}.row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}.small{font-size:12px;color:var(--muted)}
+@media(max-width:900px){.hero,.layout{grid-template-columns:1fr}.live{position:static}.hero-note{transform:none}.list-grid{grid-template-columns:1fr}}@media(max-width:600px){.shell{padding:0 16px 70px}.top{padding:14px 16px}.hero h1{font-size:62px}.page-head h1{font-size:48px}.actions .ghost{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark">?</span><span>WHAT IS</span></div>
+  <div class="actions"><button class="btn ghost" id="homeBtn">Explore</button><button class="btn accent" id="newBtn">+ New list</button></div>
+</header>
+<main class="shell" id="app"></main>
+<dialog id="dialog"><form method="dialog" class="modal" id="form"><button class="close" value="cancel">×</button><div id="modal"></div></form></dialog>
+
+<script type="module">
+const SUPABASE_URL = "https://fqgnhuerprjuivqajkzg.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_JaUdFY-GhXgfcLLp8d5Sog_jRV0wwpA";
+const hasBackend = !SUPABASE_URL.startsWith("__");
+
+let db = null;
+let lists = [];
+let activities = [];
+let currentList = null;
+let local = JSON.parse(localStorage.getItem("whatis_launch")||'{"lists":[],"activities":[]}');
+
+if(hasBackend){
+  const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+  db = createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  await db.auth.signInAnonymously();
+  await refresh();
+  db.channel("public-live")
+    .on("postgres_changes",{event:"*",schema:"public",table:"lists"},()=>refresh())
+    .on("postgres_changes",{event:"*",schema:"public",table:"items"},()=>refresh())
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"activity"},payload=>{
+      activities.unshift(payload.new); activities=activities.slice(0,15); render();
+    }).subscribe();
+}else{
+  lists = local.lists||[];
+  activities = local.activities||[];
+}
+
+const app=document.querySelector("#app"), dlg=document.querySelector("#dialog"), modal=document.querySelector("#modal"), form=document.querySelector("#form");
+const esc=s=>String(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[m]));
+const slugify=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
+const uid=()=>crypto.randomUUID?.()||Math.random().toString(36).slice(2);
+function saveLocal(){local={lists,activities};localStorage.setItem("whatis_launch",JSON.stringify(local))}
+async function refresh(){
+  const {data:l}=await db.from("lists").select("*,items(*)").order("created_at",{ascending:false});
+  const {data:a}=await db.from("activity").select("*").order("created_at",{ascending:false}).limit(15);
+  lists=l||[];activities=a||[];render();
+}
+function activityText(a){return a.text||"Someone changed something."}
+function livePanel(){
+  return `<aside class="live"><div class="panel">
+    <div class="live-head"><div><div class="eyebrow">Live now</div><h3 style="margin:4px 0 12px">What people are doing</h3></div><span class="dot"></span></div>
+    ${activities.length?activities.slice(0,10).map(a=>`<div class="activity"><time>${new Date(a.created_at||Date.now()).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</time><p>${esc(activityText(a))}</p></div>`).join(""):`<p class="quiet">Nothing yet. When someone creates a list, adds something or votes, it appears here.</p>`}
+  </div></aside>`;
+}
+function renderHome(q=""){
+  currentList=null;
+  const filtered=lists.filter(l=>!q||[l.title,l.description].join(" ").toLowerCase().includes(q.toLowerCase()));
+  app.innerHTML=`<section class="hero">
+    <div><div class="eyebrow">A collaborative encyclopedia of lists</div><h1>What is<br><em>anything?</em></h1><p class="lead">Start with a question. Turn it into a list. Let everyone add, rank and improve it.</p></div>
+    <div class="hero-note"><span class="eyebrow">Launch state</span><strong>Empty on purpose.</strong><p>No fake content. The site becomes what people make together.</p></div>
+  </section>
+  <section class="layout"><div class="main">
+    <div class="search"><input id="search" placeholder="Search lists…" value="${esc(q)}"><button class="btn" id="searchGo">Search</button></div>
+    ${filtered.length?`<div class="list-grid">${filtered.map(card).join("")}</div>`:`<div class="empty"><div class="eyebrow">0 lists</div><h2>Invent the first one.</h2><p>A list can be anything: free things, films worth seeing, museums in Buenos Aires, ways to learn piano, best books on color…</p><button class="btn accent" id="firstBtn">Create the first list</button></div>`}
+  </div>${livePanel()}</section>`;
+  document.querySelector("#searchGo").onclick=()=>renderHome(document.querySelector("#search").value);
+  document.querySelector("#search").addEventListener("keydown",e=>{if(e.key==="Enter")renderHome(e.target.value)});
+  document.querySelector("#firstBtn")?.addEventListener("click",newListModal);
+  document.querySelectorAll("[data-list]").forEach(x=>x.onclick=()=>openList(x.dataset.list));
+}
+function card(l){return `<article class="card" data-list="${l.id}"><div class="eyebrow">${esc(l.category||"General")}</div><h3>${esc(l.title)}</h3><p>${esc(l.description||"")}</p><div class="meta"><span>${(l.items||[]).length} items</span><span>▲ ${l.votes||0}</span></div></article>`}
+function openList(id){
+  currentList=lists.find(l=>l.id===id);if(!currentList)return renderHome();
+  app.innerHTML=`<header class="page-head"><div class="eyebrow">${esc(currentList.category||"General")}</div><h1>${esc(currentList.title)}</h1><p>${esc(currentList.description||"")}</p><div class="actions"><button class="btn accent" id="addItem">+ Add something</button><button class="btn ghost" id="voteList">▲ ${currentList.votes||0}</button></div></header>
+  <section class="layout"><div class="main"><div class="items">${(currentList.items||[]).length?(currentList.items||[]).sort((a,b)=>(b.votes||0)-(a.votes||0)).map(item).join(""):`<div class="empty"><h2>Nothing here yet.</h2><p>Add the first thing to this list.</p></div>`}</div></div>${livePanel()}</section>`;
+  document.querySelector("#addItem").onclick=()=>itemModal(currentList);
+  document.querySelector("#voteList").onclick=()=>voteList(currentList);
+  document.querySelectorAll("[data-item-vote]").forEach(x=>x.onclick=()=>voteItem(currentList,x.dataset.itemVote));
+}
+function item(i){let host="link";try{host=new URL(i.url).hostname.replace(/^www\./,"")}catch{}return `<article class="item"><div><h3>${esc(i.title)}</h3><p>${esc(i.description||"")}</p>${i.url?`<a href="${esc(i.url)}" target="_blank" rel="noopener">↗ ${esc(host)}</a>`:""}</div><button class="vote" data-item-vote="${i.id}">▲ ${i.votes||0}</button></article>`}
+function openModal(html,submit){modal.innerHTML=html;dlg.showModal();form.onsubmit=e=>{if(e.submitter?.value==="cancel")return;e.preventDefault();submit(new FormData(form));dlg.close()}}
+function newListModal(){openModal(`<h2>Create a list</h2><p class="small">Anyone will be able to add to it.</p><div class="field"><label>Title</label><input name="title" required placeholder="What are the best…?"></div><div class="field"><label>Description</label><textarea name="description" required></textarea></div><div class="field"><label>Category</label><input name="category" placeholder="General"></div><div class="row"><button class="btn ghost" value="cancel">Cancel</button><button class="btn accent" value="submit">Create</button></div>`,createList)}
+function itemModal(list){openModal(`<h2>Add something</h2><div class="field"><label>Name</label><input name="title" required></div><div class="field"><label>Why / description</label><textarea name="description"></textarea></div><div class="field"><label>Link</label><input name="url" type="url" placeholder="https://…"></div><div class="row"><button class="btn ghost" value="cancel">Cancel</button><button class="btn accent" value="submit">Add</button></div>`,fd=>createItem(list,fd))}
+async function createList(fd){
+  const l={id:uid(),title:fd.get("title").trim(),slug:slugify(fd.get("title")),description:fd.get("description").trim(),category:fd.get("category").trim()||"General",votes:0,created_at:new Date().toISOString(),items:[]};
+  if(db){await db.from("lists").insert(l);await db.from("activity").insert({text:`Someone created “${l.title}”`});await refresh()}else{lists.unshift(l);activities.unshift({text:`Someone created “${l.title}”`,created_at:new Date().toISOString()});saveLocal();renderHome()}
+}
+async function createItem(list,fd){
+  const i={id:uid(),list_id:list.id,title:fd.get("title").trim(),description:fd.get("description").trim(),url:fd.get("url").trim(),votes:0,created_at:new Date().toISOString()};
+  if(db){await db.from("items").insert(i);await db.from("activity").insert({text:`Someone added “${i.title}” to “${list.title}”`});await refresh();openList(list.id)}else{list.items.push(i);activities.unshift({text:`Someone added “${i.title}” to “${list.title}”`,created_at:new Date().toISOString()});saveLocal();openList(list.id)}
+}
+async function voteList(list){list.votes=(list.votes||0)+1;if(db){await db.from("lists").update({votes:list.votes}).eq("id",list.id);await db.from("activity").insert({text:`Someone voted for “${list.title}”`});await refresh();openList(list.id)}else{activities.unshift({text:`Someone voted for “${list.title}”`,created_at:new Date().toISOString()});saveLocal();openList(list.id)}}
+async function voteItem(list,id){const i=list.items.find(x=>x.id===id);i.votes=(i.votes||0)+1;if(db){await db.from("items").update({votes:i.votes}).eq("id",i.id);await db.from("activity").insert({text:`Someone upvoted “${i.title}”`});await refresh();openList(list.id)}else{activities.unshift({text:`Someone upvoted “${i.title}”`,created_at:new Date().toISOString()});saveLocal();openList(list.id)}}
+function render(){currentList?openList(currentList.id):renderHome()}
+document.querySelector("#newBtn").onclick=newListModal;document.querySelector("#homeBtn").onclick=()=>renderHome();
+renderHome();
+</script>
+</body>
+</html>

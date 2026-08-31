@@ -26,7 +26,7 @@ dialog{border:0;background:transparent;width:min(620px,calc(100vw - 24px))}dialo
 <body>
 <header class="top">
   <div class="brand"><span class="mark">?</span><span>WHAT IS</span></div>
-  <div class="actions"><button class="btn ghost" id="homeBtn">Explore</button><button class="btn accent" id="newBtn">+ New list</button></div>
+  <div class="actions"><button class="btn ghost" id="homeBtn">Accueil</button><button class="btn accent" id="newBtn">+ Nouvelle liste</button></div>
 </header>
 <main class="shell" id="app"></main>
 <dialog id="dialog"><form method="dialog" class="modal" id="form"><button class="close" value="cancel">×</button><div id="modal"></div></form></dialog>
@@ -45,7 +45,11 @@ let local = JSON.parse(localStorage.getItem("whatis_launch")||'{"lists":[],"acti
 if(hasBackend){
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
   db = createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-  await db.auth.signInAnonymously();
+  const {error:authError}=await db.auth.signInAnonymously();
+  if(authError){
+    console.error(authError);
+    alert("Le site n’arrive pas à se connecter. Vérifie que Anonymous Sign-Ins est activé dans Supabase.");
+  }
   await refresh();
   db.channel("public-live")
     .on("postgres_changes",{event:"*",schema:"public",table:"lists"},()=>refresh())
@@ -71,20 +75,20 @@ async function refresh(){
 function activityText(a){return a.text||"Someone changed something."}
 function livePanel(){
   return `<aside class="live"><div class="panel">
-    <div class="live-head"><div><div class="eyebrow">Live now</div><h3 style="margin:4px 0 12px">What people are doing</h3></div><span class="dot"></span></div>
-    ${activities.length?activities.slice(0,10).map(a=>`<div class="activity"><time>${new Date(a.created_at||Date.now()).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</time><p>${esc(activityText(a))}</p></div>`).join(""):`<p class="quiet">Nothing yet. When someone creates a list, adds something or votes, it appears here.</p>`}
+    <div class="live-head"><div><div class="eyebrow">En direct</div><h3 style="margin:4px 0 12px">Ce qui se passe</h3></div><span class="dot"></span></div>
+    ${activities.length?activities.slice(0,10).map(a=>`<div class="activity"><time>${new Date(a.created_at||Date.now()).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</time><p>${esc(activityText(a))}</p></div>`).join(""):`<p class="quiet">Rien pour l’instant. Dès que quelqu’un crée une liste, ajoute quelque chose ou vote, ça apparaît ici.</p>`}
   </div></aside>`;
 }
 function renderHome(q=""){
   currentList=null;
   const filtered=lists.filter(l=>!q||[l.title,l.description].join(" ").toLowerCase().includes(q.toLowerCase()));
   app.innerHTML=`<section class="hero">
-    <div><div class="eyebrow">A collaborative encyclopedia of lists</div><h1>What is<br><em>anything?</em></h1><p class="lead">Start with a question. Turn it into a list. Let everyone add, rank and improve it.</p></div>
-    <div class="hero-note"><span class="eyebrow">Launch state</span><strong>Empty on purpose.</strong><p>No fake content. The site becomes what people make together.</p></div>
+    <div><div class="eyebrow">Des listes faites par tout le monde</div><h1>Une question.<br><em>Une liste.</em></h1><p class="lead"><b>Tu crées une liste. Les autres ajoutent leurs réponses et votent.</b><br>C’est tout.</p></div>
+    <div class="hero-note"><span class="eyebrow">Comment ça marche ?</span><strong>Commence quelque chose.</strong><p>Films à voir, trucs gratuits, bonnes adresses, idées de voyage… n’importe quoi. Si ça peut devenir une liste, ça a sa place ici.</p></div>
   </section>
   <section class="layout"><div class="main">
-    <div class="search"><input id="search" placeholder="Search lists…" value="${esc(q)}"><button class="btn" id="searchGo">Search</button></div>
-    ${filtered.length?`<div class="list-grid">${filtered.map(card).join("")}</div>`:`<div class="empty"><div class="eyebrow">0 lists</div><h2>Invent the first one.</h2><p>A list can be anything: free things, films worth seeing, museums in Buenos Aires, ways to learn piano, best books on color…</p><button class="btn accent" id="firstBtn">Create the first list</button></div>`}
+    <div class="search"><input id="search" placeholder="Chercher une liste…" value="${esc(q)}"><button class="btn" id="searchGo">Chercher</button></div>
+    ${filtered.length?`<div class="list-grid">${filtered.map(card).join("")}</div>`:`<div class="empty"><div class="eyebrow">Pour l’instant, c’est vide</div><h2>Crée la première liste.</h2><p>Exemples : “Les meilleurs films français”, “Tout ce qui est gratuit sur Internet”, “Les meilleurs cafés de Buenos Aires”.</p><button class="btn accent" id="firstBtn">Créer une liste</button></div>`}
   </div>${livePanel()}</section>`;
   document.querySelector("#searchGo").onclick=()=>renderHome(document.querySelector("#search").value);
   document.querySelector("#search").addEventListener("keydown",e=>{if(e.key==="Enter")renderHome(e.target.value)});
@@ -94,23 +98,43 @@ function renderHome(q=""){
 function card(l){return `<article class="card" data-list="${l.id}"><div class="eyebrow">${esc(l.category||"General")}</div><h3>${esc(l.title)}</h3><p>${esc(l.description||"")}</p><div class="meta"><span>${(l.items||[]).length} items</span><span>▲ ${l.votes||0}</span></div></article>`}
 function openList(id){
   currentList=lists.find(l=>l.id===id);if(!currentList)return renderHome();
-  app.innerHTML=`<header class="page-head"><div class="eyebrow">${esc(currentList.category||"General")}</div><h1>${esc(currentList.title)}</h1><p>${esc(currentList.description||"")}</p><div class="actions"><button class="btn accent" id="addItem">+ Add something</button><button class="btn ghost" id="voteList">▲ ${currentList.votes||0}</button></div></header>
-  <section class="layout"><div class="main"><div class="items">${(currentList.items||[]).length?(currentList.items||[]).sort((a,b)=>(b.votes||0)-(a.votes||0)).map(item).join(""):`<div class="empty"><h2>Nothing here yet.</h2><p>Add the first thing to this list.</p></div>`}</div></div>${livePanel()}</section>`;
+  app.innerHTML=`<header class="page-head"><div class="eyebrow">${esc(currentList.category||"General")}</div><h1>${esc(currentList.title)}</h1><p>${esc(currentList.description||"")}</p><div class="actions"><button class="btn accent" id="addItem">+ Ajouter</button><button class="btn ghost" id="voteList">▲ ${currentList.votes||0}</button></div></header>
+  <section class="layout"><div class="main"><div class="items">${(currentList.items||[]).length?(currentList.items||[]).sort((a,b)=>(b.votes||0)-(a.votes||0)).map(item).join(""):`<div class="empty"><h2>Rien ici pour l’instant.</h2><p>Ajoute le premier élément.</p></div>`}</div></div>${livePanel()}</section>`;
   document.querySelector("#addItem").onclick=()=>itemModal(currentList);
   document.querySelector("#voteList").onclick=()=>voteList(currentList);
   document.querySelectorAll("[data-item-vote]").forEach(x=>x.onclick=()=>voteItem(currentList,x.dataset.itemVote));
 }
 function item(i){let host="link";try{host=new URL(i.url).hostname.replace(/^www\./,"")}catch{}return `<article class="item"><div><h3>${esc(i.title)}</h3><p>${esc(i.description||"")}</p>${i.url?`<a href="${esc(i.url)}" target="_blank" rel="noopener">↗ ${esc(host)}</a>`:""}</div><button class="vote" data-item-vote="${i.id}">▲ ${i.votes||0}</button></article>`}
 function openModal(html,submit){modal.innerHTML=html;dlg.showModal();form.onsubmit=e=>{if(e.submitter?.value==="cancel")return;e.preventDefault();submit(new FormData(form));dlg.close()}}
-function newListModal(){openModal(`<h2>Create a list</h2><p class="small">Anyone will be able to add to it.</p><div class="field"><label>Title</label><input name="title" required placeholder="What are the best…?"></div><div class="field"><label>Description</label><textarea name="description" required></textarea></div><div class="field"><label>Category</label><input name="category" placeholder="General"></div><div class="row"><button class="btn ghost" value="cancel">Cancel</button><button class="btn accent" value="submit">Create</button></div>`,createList)}
-function itemModal(list){openModal(`<h2>Add something</h2><div class="field"><label>Name</label><input name="title" required></div><div class="field"><label>Why / description</label><textarea name="description"></textarea></div><div class="field"><label>Link</label><input name="url" type="url" placeholder="https://…"></div><div class="row"><button class="btn ghost" value="cancel">Cancel</button><button class="btn accent" value="submit">Add</button></div>`,fd=>createItem(list,fd))}
+function newListModal(){openModal(`<h2>Créer une liste</h2><p class="small">Tout le monde pourra ajouter des choses et voter.</p><div class="field"><label>Titre</label><input name="title" required placeholder="Ex. Les meilleurs films français"></div><div class="field"><label>En une phrase, c’est quoi ?</label><textarea name="description" required></textarea></div><div class="field"><label>Catégorie (facultatif)</label><input name="category" placeholder="Ex. Cinéma"></div><div class="row"><button class="btn ghost" value="cancel">Annuler</button><button class="btn accent" value="submit">Créer</button></div>`,createList)}
+function itemModal(list){openModal(`<h2>Ajouter quelque chose</h2><div class="field"><label>Nom</label><input name="title" required></div><div class="field"><label>Pourquoi / description</label><textarea name="description"></textarea></div><div class="field"><label>Lien (facultatif)</label><input name="url" type="url" placeholder="https://…"></div><div class="row"><button class="btn ghost" value="cancel">Annuler</button><button class="btn accent" value="submit">Ajouter</button></div>`,fd=>createItem(list,fd))}
 async function createList(fd){
   const l={id:uid(),title:fd.get("title").trim(),slug:slugify(fd.get("title")),description:fd.get("description").trim(),category:fd.get("category").trim()||"General",votes:0,created_at:new Date().toISOString(),items:[]};
-  if(db){await db.from("lists").insert(l);await db.from("activity").insert({text:`Someone created “${l.title}”`});await refresh()}else{lists.unshift(l);activities.unshift({text:`Someone created “${l.title}”`,created_at:new Date().toISOString()});saveLocal();renderHome()}
+  if(db){
+    const payload={id:l.id,title:l.title,slug:l.slug,description:l.description,category:l.category,votes:l.votes,created_at:l.created_at};
+    const {error}=await db.from("lists").insert(payload);
+    if(error){alert("Impossible de créer la liste : "+error.message);return}
+    await db.from("activity").insert({text:`Quelqu’un a créé “${l.title}”`});
+    await refresh();
+    openList(l.id);
+  }else{
+    lists.unshift(l);
+    activities.unshift({text:`Quelqu’un a créé “${l.title}”`,created_at:new Date().toISOString()});
+    saveLocal();openList(l.id);
+  }
 }
 async function createItem(list,fd){
   const i={id:uid(),list_id:list.id,title:fd.get("title").trim(),description:fd.get("description").trim(),url:fd.get("url").trim(),votes:0,created_at:new Date().toISOString()};
-  if(db){await db.from("items").insert(i);await db.from("activity").insert({text:`Someone added “${i.title}” to “${list.title}”`});await refresh();openList(list.id)}else{list.items.push(i);activities.unshift({text:`Someone added “${i.title}” to “${list.title}”`,created_at:new Date().toISOString()});saveLocal();openList(list.id)}
+  if(db){
+    const {error}=await db.from("items").insert(i);
+    if(error){alert("Impossible d’ajouter cet élément : "+error.message);return}
+    await db.from("activity").insert({text:`Quelqu’un a ajouté “${i.title}” à “${list.title}”`});
+    await refresh();openList(list.id)
+  }else{
+    list.items.push(i);
+    activities.unshift({text:`Quelqu’un a ajouté “${i.title}” à “${list.title}”`,created_at:new Date().toISOString()});
+    saveLocal();openList(list.id)
+  }
 }
 async function voteList(list){list.votes=(list.votes||0)+1;if(db){await db.from("lists").update({votes:list.votes}).eq("id",list.id);await db.from("activity").insert({text:`Someone voted for “${list.title}”`});await refresh();openList(list.id)}else{activities.unshift({text:`Someone voted for “${list.title}”`,created_at:new Date().toISOString()});saveLocal();openList(list.id)}}
 async function voteItem(list,id){const i=list.items.find(x=>x.id===id);i.votes=(i.votes||0)+1;if(db){await db.from("items").update({votes:i.votes}).eq("id",i.id);await db.from("activity").insert({text:`Someone upvoted “${i.title}”`});await refresh();openList(list.id)}else{activities.unshift({text:`Someone upvoted “${i.title}”`,created_at:new Date().toISOString()});saveLocal();openList(list.id)}}
